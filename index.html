@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>Recetas de vuelo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--card2:#273449;--tx:#f1f5f9;--mut:#94a3b8;--ac:#38bdf8;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;--bd:#334155}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:84px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 14px 8px;border-bottom:1px solid var(--bd)}
+h1{font-size:18px;margin:0}
+main{padding:12px 14px;max-width:720px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#0b1222;border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;color:var(--mut);padding:12px 2px;font-size:13px}
+nav button.on{color:var(--ac);font-weight:700}
+.card{background:var(--card);border-radius:12px;padding:12px;margin:10px 0}
+.row{display:flex;gap:8px;align-items:center}
+.sp{justify-content:space-between}
+.mut{color:var(--mut);font-size:13px}
+.big{font-size:22px;font-weight:700}
+input,select,textarea{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:10px;font-size:16px}
+input[type=number]{width:76px;text-align:center}
+button.b{background:var(--ac);color:#04243a;border:0;border-radius:10px;padding:11px 14px;font-weight:700;font-size:15px}
+button.b.g{background:var(--card2);color:var(--tx)}
+button.b.r{background:#7f1d1d;color:#fff}
+button.b.ok{background:var(--ok);color:#052e16}
+button.x{background:none;border:0;color:var(--bad);font-size:20px;padding:4px 8px}
+.chip{border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:7px 12px;border-radius:99px;font-size:14px}
+.chip.on{background:var(--ac);color:#04243a;border-color:var(--ac);font-weight:700}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.chips>*{flex:none}
+.pr{padding:11px 12px;border-radius:10px;background:var(--card);margin:6px 0}
+.pr.done{border-left:4px solid var(--ok)}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--card2)}
+.tag.ok{background:#14532d;color:#bbf7d0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.grid div{background:var(--bg);border-radius:8px;padding:8px}
+.grid b{display:block;font-size:20px}
+.hl{border:1px solid var(--ac)}
+h2{font-size:15px;margin:18px 0 6px;color:var(--ac)}
+h3{font-size:14px;margin:0 0 6px}
+.it{display:flex;gap:6px;align-items:center;margin:5px 0}
+.it input:first-child{flex:1}
+.sub{margin-left:8px;padding-left:8px;border-left:2px solid var(--bd)}
+</style>
+</head>
+<body>
+<header><h1>✈️ Recetas de vuelo</h1></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+
+<script>
+/* ---------- utilidades ---------- */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const uid=()=>Math.random().toString(36).slice(2,9);
+const KEY='recetas-vuelo-v1';
+
+/* ---------- datos iniciales (del Excel Recetas.xlsx) ---------- */
+const G='GAVETA ATLAS PLASTICO',GD='GAVETA DOBLE ALTURA';
+const AS='AGUA MINERAL SIN GAS 1600 CC',AC='AGUA MINERAL CON GAS 1600 CC',CC='COCA COLA 1500 CC',CZ='COCA COLA SIN AZUCAR 1500 CC',JN='JUEGO NARANJA 1000 CC YC',CV='CERVEZA 350 CC BC',HI='HIELO BOLSA 1 KG';
+const D=(c,...it)=>({c,items:it.map(([p,q])=>({p,q}))});
+const T=(name,...drawers)=>({name,drawers});
+function seed(){return{
+ products:{[AS]:6,[AC]:6,[CC]:6,[CZ]:6,[JN]:6,[CV]:12,[HI]:1},
+ containers:[G,GD],
+ recipes:[{id:uid(),name:'Vuelo Nacional 1',trolleys:[
+  T('1 - HALF TROLLEY LÍQUIDOS PYC',
+    D(G,[AS,2],[AC,1],[CC,3],[CZ,3],[JN,2]),D(G,[CV,12]),D(G,[AS,2],[JN,1]),D(GD,[HI,1],[CV,12])),
+  T('2 - HALF LÍQUIDOS YC',
+    D(G,[JN,5]),D(G,[JN,2],[AS,9]),D(G,[JN,1],[CC,4],[CZ,3],[AS,3])),
+  T('3 - LÍQUIDOS - SNACK YC 4T #1 - FRONT',D(G,[JN,4],[AS,2],[AC,2],[CC,2],[CZ,2])),
+  T('3 - LÍQUIDOS - SNACK YC 4T #1 - REAR',D(G,[JN,3],[AS,5],[AC,1],[CC,1],[CZ,1])),
+  T('4 - LÍQUIDOS - SNACK YC 4T #1 - FRONT',D(G,[JN,4],[AS,2],[AC,2],[CC,2],[CZ,2])),
+  T('4 - LÍQUIDOS - SNACK YC 4T #1 - REAR',D(G,[JN,3],[AS,5],[AC,1],[CC,1],[CZ,1]))
+ ]}],
+ session:{flights:[]}
+}}
+
+/* ---------- estado ---------- */
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.recipes)S=seed();
+const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+const ui={tab:'vuelo',flight:null,open:null,q:'',recipe:null,startRecipe:null,showCont:false};
+if(S.session.flights.length)ui.flight=S.session.flights[S.session.flights.length-1].id;
+const recipe=id=>S.recipes.find(r=>r.id===id);
+const pack=p=>S.products[p]||1;
+
+/* ---------- cálculos ---------- */
+function needs(r){const m={};r.trolleys.forEach(t=>t.drawers.forEach(d=>d.items.forEach(i=>{if(i.p)m[i.p]=(m[i.p]||0)+(+i.q||0)})));return m}
+function contCount(r){const m={};r.trolleys.forEach(t=>t.drawers.forEach(d=>{m[d.c]=(m[d.c]||0)+1}));return m}
+function whereUsed(r,p){const o=[];r.trolleys.forEach(t=>t.drawers.forEach((d,di)=>d.items.forEach(i=>{if(i.p===p)o.push(`${t.name} · ${d.c} #${di+1}: ${i.q}`)})));return o}
+// sobrante acumulado por producto (opcionalmente sin contar un producto de un vuelo)
+function stock(exF,exP){const m={};S.session.flights.forEach(f=>Object.entries(f.done).forEach(([p,v])=>{
+  if(f.id===exF&&p===exP)return;m[p]=(m[p]||0)+v.packs*pack(p)-v.need}));return m}
+function calc(f,p){
+  const need=needs(recipe(f.recipe))[p]||0,pk=pack(p),have=Math.max(0,stock(f.id,p)[p]||0);
+  const take=Math.max(0,need-have),packs=Math.ceil(take/pk),after=have+packs*pk-need;
+  const nm=Math.max(0,need-after);
+  return{need,pk,have,packs,after,nextMiss:nm,nextPacks:Math.ceil(nm/pk)};
+}
+
+/* ---------- vistas ---------- */
+function render(){
+  $nav();
+  const v={vuelo:vVuelo,sobrante:vSobrante,recetas:vRecetas,productos:vProductos}[ui.tab];
+  document.getElementById('app').innerHTML=v();
+}
+function $nav(){
+  const t=[['vuelo','✈️ Vuelo'],['sobrante','📦 Sobrante'],['recetas','📋 Recetas'],['productos','⚙️ Productos']];
+  document.getElementById('nav').innerHTML=t.map(([k,l])=>`<button class="${ui.tab===k?'on':''}" data-a="tab" data-v="${k}">${l}</button>`).join('');
+}
+const recOpts=sel=>S.recipes.map(r=>`<option value="${r.id}" ${r.id===sel?'selected':''}>${esc(r.name)}</option>`).join('');
+
+function vVuelo(){
+  const fl=S.session.flights,f=fl.find(x=>x.id===ui.flight);
+  let h=`<div class="card"><div class="mut">Nuevo vuelo con la receta:</div>
+   <div class="row" style="margin-top:6px"><select data-a="startRecipe">${recOpts(ui.startRecipe||(f&&f.recipe))}</select>
+   <button class="b" data-a="newFlight">Iniciar</button></div></div>`;
+  if(!S.recipes.length)return '<div class="card">No hay recetas. Crea una en la pestaña Recetas.</div>';
+  if(!f)return h+'<div class="card mut">Inicia un vuelo para ir consultando productos y llevar el control de sobrantes.</div>';
+  h+=`<div class="chips">${fl.map((x,i)=>`<button class="chip ${x.id===f.id?'on':''}" data-a="selFlight" data-v="${x.id}">Vuelo ${i+1}</button>`).join('')}</div>`;
+  const r=recipe(f.recipe);
+  if(!r)return h+'<div class="card">La receta de este vuelo ya no existe.</div>';
+  const n=needs(r),names=Object.keys(n).sort(),q=norm(ui.q);
+  const doneN=names.filter(p=>f.done[p]).length;
+  h+=`<div class="card"><div class="row sp"><b>${esc(r.name)}</b><span class="tag ${doneN===names.length?'ok':''}">${doneN}/${names.length} listos</span></div>
+   <input id="q" placeholder="🔍 Buscar producto (ej: agua sin gas)" value="${esc(ui.q)}" style="margin-top:8px" autocomplete="off">
+   <div class="row" style="margin-top:8px"><button class="b g" data-a="delFlight">Quitar este vuelo</button></div></div><div id="plist">${plist(f,r,names,q)}</div>`;
+  h+=`<h2>Contenedores</h2>${contBlock(r)}`;
+  return h;
+}
+function plist(f,r,names,q){
+  const sh=names.filter(p=>!q||norm(p).includes(q));
+  if(!sh.length)return `<div class="card mut">"${esc(ui.q)}" no está en la receta de este vuelo.</div>`;
+  return sh.map(p=>{
+    const d=f.done[p],open=ui.open===p||(q&&sh.length===1),c=calc(f,p);
+    let h=`<div class="pr ${d?'done':''}"><div class="row sp" data-a="open" data-v="${esc(p)}"><div><b>${esc(p)}</b><div class="mut">Pide ${c.need} u. · pack de ${c.pk}</div></div>
+      <span class="tag ${d?'ok':''}">${d?'✔ '+d.packs+' pack'+(d.packs===1?'':'s'):c.packs+' pack'+(c.packs===1?'':'s')}</span></div>`;
+    if(open){
+      const x=d?{need:d.need,pk:c.pk,have:null,packs:d.packs,after:null}:c;
+      h+=`<div class="grid">
+       <div>Total pedido<b>${c.need} u.</b></div>
+       <div class="hl">Packs a sacar<b>${d?d.packs:c.packs}</b></div>
+       <div>En tu stock (sobrante)<b>${c.have} u.</b></div>
+       <div>Sobra después del vuelo<b>${d?(stock()[p]||0):c.after} u.</b></div></div>`;
+      const aft=d?(stock()[p]||0):c.after,nm=Math.max(0,c.need-aft),np=Math.ceil(nm/c.pk);
+      h+=`<div class="mut" style="margin-bottom:8px">${nm===0?'🔁 Para otro vuelo igual ya te alcanza con lo sobrante.':`🔁 Para otro vuelo igual faltarían <b>${nm} u.</b> → <b>${np} pack${np===1?'':'s'}</b>.`}</div>`;
+      h+=d?`<button class="b g" data-a="undo" data-v="${esc(p)}">Deshacer</button>`:`<button class="b ok" data-a="confirm" data-v="${esc(p)}">✔ Ya lo saqué (${c.packs} pack${c.packs===1?'':'s'})</button>`;
+      h+=`<div class="mut" style="margin-top:8px">${whereUsed(r,p).map(esc).join('<br>')}</div>`;
+    }
+    return h+'</div>';
+  }).join('');
+}
+function contBlock(r){
+  const cc=contCount(r);
+  let h=`<div class="card"><h3>Total del vuelo</h3>${Object.entries(cc).map(([c,n])=>`<div class="row sp"><span>${esc(c)}</span><b>${n}</b></div>`).join('')||'<span class="mut">Sin contenedores</span>'}</div>`;
+  r.trolleys.forEach(t=>{const m={};t.drawers.forEach(d=>m[d.c]=(m[d.c]||0)+1);
+    h+=`<div class="card"><h3>${esc(t.name)}</h3>${Object.entries(m).map(([c,n])=>`<div class="row sp"><span class="mut">${esc(c)}</span><b>${n}</b></div>`).join('')}</div>`});
+  return h;
+}
+
+function vSobrante(){
+  const st=stock(),taken={};
+  S.session.flights.forEach(f=>Object.entries(f.done).forEach(([p,v])=>taken[p]=(taken[p]||0)+v.packs));
+  const ps=Object.keys(taken).sort();
+  if(!ps.length)return '<div class="card mut">Aún no has confirmado productos en ningún vuelo.</div>';
+  let h='<div class="card mut">Lo que te sobra y debes devolver al terminar.</div>';
+  h+=ps.map(p=>{const u=st[p]||0,pk=pack(p),fp=Math.floor(u/pk),loose=u%pk;
+    return `<div class="pr"><b>${esc(p)}</b><div class="row sp"><span class="mut">Sacaste ${taken[p]} pack${taken[p]===1?'':'s'}</span>
+     <span class="big">${u} u.</span></div>${u?`<div class="mut">${fp?fp+' pack'+(fp===1?'':'s')+' completo'+(fp===1?'':'s'):''}${fp&&loose?' + ':''}${loose?loose+' suelta'+(loose===1?'':'s'):''}</div>`:'<div class="mut">Nada que devolver ✔</div>'}</div>`}).join('');
+  return h+'<button class="b r" data-a="endSession" style="margin-top:14px;width:100%">Terminar sesión (borra el registro de vuelos)</button>';
+}
+
+function vRecetas(){
+  let h=`<div class="row"><select data-a="pickRecipe">${recOpts(ui.recipe)}</select><button class="b" data-a="addRecipe">+ Nueva</button></div>`;
+  const r=recipe(ui.recipe)||S.recipes[0];
+  if(!r)return h;
+  ui.recipe=r.id;
+  h+=`<div class="card"><div class="mut">Nombre de la receta</div><input data-f="rname" value="${esc(r.name)}">
+   <div class="row" style="margin-top:8px"><button class="b g" data-a="dupRecipe">Duplicar</button><button class="b r" data-a="delRecipe">Eliminar</button></div></div>`;
+  r.trolleys.forEach((t,ti)=>{
+    h+=`<div class="card"><div class="row"><input data-f="tname" data-t="${ti}" value="${esc(t.name)}"><button class="x" data-a="delT" data-t="${ti}">🗑</button></div>`;
+    t.drawers.forEach((d,di)=>{
+      h+=`<div class="sub"><div class="row" style="margin-top:8px"><select data-f="dc" data-t="${ti}" data-d="${di}">${S.containers.map(c=>`<option ${c===d.c?'selected':''}>${esc(c)}</option>`).join('')}</select><button class="x" data-a="delD" data-t="${ti}" data-d="${di}">✕</button></div>`;
+      d.items.forEach((i,ii)=>{h+=`<div class="it"><input list="plist-all" data-f="ip" data-t="${ti}" data-d="${di}" data-i="${ii}" value="${esc(i.p)}" placeholder="Producto"><input type="number" inputmode="numeric" min="0" data-f="iq" data-t="${ti}" data-d="${di}" data-i="${ii}" value="${i.q}"><button class="x" data-a="delI" data-t="${ti}" data-d="${di}" data-i="${ii}">✕</button></div>`});
+      h+=`<button class="b g" data-a="addI" data-t="${ti}" data-d="${di}" style="margin-top:4px">+ Producto</button></div>`;
+    });
+    h+=`<button class="b g" data-a="addD" data-t="${ti}" style="margin-top:10px">+ Gaveta</button></div>`;
+  });
+  h+=`<button class="b" data-a="addT" style="width:100%">+ Trolley</button>`;
+  h+=`<datalist id="plist-all">${Object.keys(S.products).map(p=>`<option value="${esc(p)}">`).join('')}</datalist>`;
+  return h;
+}
+
+function vProductos(){
+  let h='<h2>Unidades por pack</h2><div class="card">';
+  h+=Object.keys(S.products).sort().map(p=>`<div class="it"><span style="flex:1;font-size:14px">${esc(p)}</span><input type="number" inputmode="numeric" min="1" data-f="pk" data-p="${esc(p)}" value="${S.products[p]}"><button class="x" data-a="delP" data-p="${esc(p)}">✕</button></div>`).join('');
+  h+=`<div class="it" style="margin-top:10px"><input id="newP" placeholder="Nuevo producto"><input type="number" id="newPk" value="1" min="1"><button class="b" data-a="addP">+</button></div></div>`;
+  h+='<h2>Contenedores</h2><div class="card">';
+  h+=S.containers.map((c,i)=>`<div class="it"><input data-f="cn" data-i="${i}" value="${esc(c)}"><button class="x" data-a="delC" data-i="${i}">✕</button></div>`).join('');
+  h+=`<div class="it" style="margin-top:10px"><input id="newC" placeholder="Nuevo contenedor"><button class="b" data-a="addC">+</button></div></div>`;
+  h+=`<h2>Respaldo</h2><div class="card"><div class="mut">Copia este texto para guardar tus datos o pégalo para restaurarlos.</div><textarea id="bk" rows="4" style="margin:8px 0"></textarea><div class="row"><button class="b g" data-a="exp">Generar</button><button class="b g" data-a="imp">Restaurar</button><button class="b r" data-a="reset">Reiniciar todo</button></div></div>`;
+  return h;
+}
+
+/* ---------- acciones ---------- */
+const cur=()=>recipe(ui.recipe)||S.recipes[0];
+const A={
+ tab(v){ui.tab=v},
+ startRecipe(_,el){ui.startRecipe=el.value},
+ newFlight(){const id=ui.startRecipe||S.recipes[0]?.id;if(!id)return;const f={id:uid(),recipe:id,done:{}};S.session.flights.push(f);ui.flight=f.id;ui.open=null;ui.q=''},
+ selFlight(v){ui.flight=v;ui.open=null},
+ delFlight(){if(!confirm('¿Quitar este vuelo? Se deshace lo que confirmaste en él.'))return;S.session.flights=S.session.flights.filter(f=>f.id!==ui.flight);ui.flight=S.session.flights.at(-1)?.id||null},
+ open(v){ui.open=ui.open===v?null:v},
+ confirm(v){const f=S.session.flights.find(x=>x.id===ui.flight),c=calc(f,v);f.done[v]={packs:c.packs,need:c.need}},
+ undo(v){delete S.session.flights.find(x=>x.id===ui.flight).done[v]},
+ endSession(){if(!confirm('¿Terminar sesión? Asegúrate de haber devuelto el sobrante.'))return;S.session.flights=[];ui.flight=null;ui.open=null},
+ pickRecipe(_,el){ui.recipe=el.value},
+ addRecipe(){const n=prompt('Nombre de la receta nueva:');if(!n)return;const r={id:uid(),name:n,trolleys:[]};S.recipes.push(r);ui.recipe=r.id},
+ dupRecipe(){const r=cur(),c=JSON.parse(JSON.stringify(r));c.id=uid();c.name=r.name+' (copia)';S.recipes.push(c);ui.recipe=c.id},
+ delRecipe(){const r=cur();if(!confirm(`¿Eliminar "${r.name}"?`))return;S.recipes=S.recipes.filter(x=>x!==r);S.session.flights=S.session.flights.filter(f=>f.recipe!==r.id);ui.recipe=S.recipes[0]?.id;ui.flight=S.session.flights.at(-1)?.id||null},
+ addT(){const n=prompt('Nombre del trolley (ej: 5 - FULL FRONT):');if(n)cur().trolleys.push({name:n,drawers:[]})},
+ delT(_,e){if(confirm('¿Eliminar este trolley y sus gavetas?'))cur().trolleys.splice(+e.dataset.t,1)},
+ addD(_,e){cur().trolleys[+e.dataset.t].drawers.push({c:S.containers[0]||'',items:[]})},
+ delD(_,e){cur().trolleys[+e.dataset.t].drawers.splice(+e.dataset.d,1)},
+ addI(_,e){cur().trolleys[+e.dataset.t].drawers[+e.dataset.d].items.push({p:'',q:1})},
+ delI(_,e){cur().trolleys[+e.dataset.t].drawers[+e.dataset.d].items.splice(+e.dataset.i,1)},
+ addP(){const n=document.getElementById('newP').value.trim().toUpperCase();if(!n)return;S.products[n]=Math.max(1,+document.getElementById('newPk').value||1)},
+ delP(_,e){if(confirm('¿Quitar el producto de la lista de packs?'))delete S.products[e.dataset.p]},
+ addC(){const n=document.getElementById('newC').value.trim().toUpperCase();if(n&&!S.containers.includes(n))S.containers.push(n)},
+ delC(_,e){if(confirm('¿Quitar este contenedor de la lista?'))S.containers.splice(+e.dataset.i,1)},
+ exp(){document.getElementById('bk').value=JSON.stringify(S);return 'norender'},
+ imp(){try{const o=JSON.parse(document.getElementById('bk').value);if(!o.recipes||!o.products)throw 0;S=o;ui.flight=S.session.flights.at(-1)?.id||null;ui.recipe=null;alert('Datos restaurados')}catch(e){alert('El texto no es un respaldo válido');return 'norender'}},
+ reset(){if(confirm('¿Borrar TODO y volver a los datos del Excel?')){S=seed();ui.flight=null;ui.recipe=null}}
+};
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-a]');if(!el||el.tagName==='SELECT'||el.tagName==='INPUT')return;
+  const fn=A[el.dataset.a];if(!fn)return;
+  if(fn(el.dataset.v,el)==='norender')return;
+  save();render();
+});
+document.addEventListener('change',e=>{
+  const el=e.target,a=el.dataset.a,f=el.dataset.f;
+  if(a&&A[a]){A[a](el.value,el);save();render();return}
+  if(!f)return;
+  const r=cur(),t=r&&r.trolleys[+el.dataset.t],d=t&&t.drawers[+el.dataset.d],i=d&&d.items[+el.dataset.i];
+  if(f==='rname')r.name=el.value;
+  else if(f==='tname')t.name=el.value;
+  else if(f==='dc')d.c=el.value;
+  else if(f==='ip'){i.p=el.value.trim().toUpperCase();if(i.p&&!S.products[i.p])S.products[i.p]=1}
+  else if(f==='iq')i.q=Math.max(0,+el.value||0);
+  else if(f==='pk')S.products[el.dataset.p]=Math.max(1,+el.value||1);
+  else if(f==='cn'){const old=S.containers[+el.dataset.i],nv=el.value.trim().toUpperCase();if(nv){S.recipes.forEach(r=>r.trolleys.forEach(t=>t.drawers.forEach(d=>{if(d.c===old)d.c=nv})));S.containers[+el.dataset.i]=nv}}
+  save();render();
+});
+document.addEventListener('input',e=>{
+  if(e.target.id!=='q')return;
+  ui.q=e.target.value;
+  const f=S.session.flights.find(x=>x.id===ui.flight),r=f&&recipe(f.recipe);if(!r)return;
+  document.getElementById('plist').innerHTML=plist(f,r,Object.keys(needs(r)).sort(),norm(ui.q));
+});
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
