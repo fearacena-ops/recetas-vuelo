@@ -29,6 +29,7 @@ button.b{background:var(--ac);color:#04243a;border:0;border-radius:10px;padding:
 button.b.g{background:var(--card2);color:var(--tx)}
 button.b.r{background:#7f1d1d;color:#fff}
 button.b.ok{background:var(--ok);color:#052e16}
+button:disabled{opacity:.4}
 button.x{background:none;border:0;color:var(--bad);font-size:20px;padding:4px 8px}
 .chip{border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:7px 12px;border-radius:99px;font-size:14px}
 .chip.on{background:var(--ac);color:#04243a;border-color:var(--ac);font-weight:700}
@@ -113,16 +114,17 @@ function render(){
   document.getElementById('app').innerHTML=v();
 }
 function $nav(){
-  const t=[['vuelo','✈️ Vuelo'],['sobrante','📦 Sobrante'],['recetas','📋 Recetas'],['productos','⚙️ Productos']];
+  const t=[['vuelo','✈️ Vuelo'],['sobrante','📦 Resumen'],['recetas','📋 Recetas'],['productos','⚙️ Productos']];
   document.getElementById('nav').innerHTML=t.map(([k,l])=>`<button class="${ui.tab===k?'on':''}" data-a="tab" data-v="${k}">${l}</button>`).join('');
 }
 const recOpts=sel=>S.recipes.map(r=>`<option value="${r.id}" ${r.id===sel?'selected':''}>${esc(r.name)}</option>`).join('');
 
 function vVuelo(){
   const fl=S.session.flights,f=fl.find(x=>x.id===ui.flight);
+  if(S.session.closed)return '<div class="card">La jornada está terminada. Mira el resumen en la pestaña 📦 Resumen.</div>';
   let h=`<div class="card"><div class="mut">Nuevo vuelo con la receta:</div>
    <div class="row" style="margin-top:6px"><select data-a="startRecipe">${recOpts(ui.startRecipe||(f&&f.recipe))}</select>
-   <button class="b" data-a="newFlight">Iniciar</button></div></div>`;
+   <button class="b" data-a="newFlight" ${(!f||f.end)?'':'disabled'}>Iniciar</button></div>${(!f||f.end)?'':'<div class="mut" style="margin-top:6px">Se habilita al terminar el vuelo actual.</div>'}</div>`;
   if(!S.recipes.length)return '<div class="card">No hay recetas. Crea una en la pestaña Recetas.</div>';
   if(!f)return h+'<div class="card mut">Inicia un vuelo para ir consultando productos y llevar el control de sobrantes.</div>';
   h+=`<div class="chips">${fl.map((x,i)=>`<button class="chip ${x.id===f.id?'on':''}" data-a="selFlight" data-v="${x.id}">Vuelo ${i+1}</button>`).join('')}</div>`;
@@ -132,7 +134,9 @@ function vVuelo(){
   const doneN=names.filter(p=>f.done[p]).length;
   h+=`<div class="card"><div class="row sp"><b>${esc(r.name)}</b><span class="tag ${doneN===names.length?'ok':''}">${doneN}/${names.length} listos</span></div>
    <input id="q" placeholder="🔍 Buscar producto (ej: agua sin gas)" value="${esc(ui.q)}" style="margin-top:8px" autocomplete="off">
-   <div class="row" style="margin-top:8px"><button class="b g" data-a="delFlight">Quitar este vuelo</button></div></div><div id="plist">${plist(f,r,names,q)}</div>`;
+   <div class="mut" style="margin-top:8px">${f.start?'Inicio '+hm(f.start):''}${f.end?' · Fin '+hm(f.end)+' · Duración '+dur(f.end-f.start):''}</div>
+   <div class="row" style="margin-top:8px"><button class="b ok" data-a="finishFlight" ${doneN===names.length&&!f.end?'':'disabled'}>${f.end?'Vuelo terminado ✔':'Terminar vuelo'}</button><button class="b g" data-a="delFlight">Quitar</button></div>
+   <div class="row" style="margin-top:8px"><button class="b r" data-a="endDay" style="width:100%">Terminar jornada</button></div></div><div id="plist">${plist(f,r,names,q)}</div>`;
   h+=`<h2>Contenedores</h2>${contBlock(r)}`;
   return h;
 }
@@ -140,7 +144,7 @@ function plist(f,r,names,q){
   const sh=names.filter(p=>!q||norm(p).includes(q));
   if(!sh.length)return `<div class="card mut">"${esc(ui.q)}" no está en la receta de este vuelo.</div>`;
   return sh.map(p=>{
-    const d=f.done[p],open=ui.open===p||(q&&sh.length===1),c=calc(f,p);
+    const d=f.done[p],open=ui.open===p||(q&&sh.length===1&&!d),c=calc(f,p);
     let h=`<div class="pr ${d?'done':''}"><div class="row sp" data-a="open" data-v="${esc(p)}"><div><b>${esc(p)}</b><div class="mut">Pide ${c.need} u. · pack de ${c.pk}</div></div>
       <span class="tag ${d?'ok':''}">${d?'✔ '+d.packs+' pack'+(d.packs===1?'':'s'):c.packs+' pack'+(c.packs===1?'':'s')}</span></div>`;
     if(open){
@@ -152,7 +156,7 @@ function plist(f,r,names,q){
        <div>Sobra después del vuelo<b>${d?(stock()[p]||0):c.after} u.</b></div></div>`;
       const aft=d?(stock()[p]||0):c.after,nm=Math.max(0,c.need-aft),np=Math.ceil(nm/c.pk);
       h+=`<div class="mut" style="margin-bottom:8px">${nm===0?'🔁 Para otro vuelo igual ya te alcanza con lo sobrante.':`🔁 Para otro vuelo igual faltarían <b>${nm} u.</b> → <b>${np} pack${np===1?'':'s'}</b>.`}</div>`;
-      h+=d?`<button class="b g" data-a="undo" data-v="${esc(p)}">Deshacer</button>`:`<button class="b ok" data-a="confirm" data-v="${esc(p)}">✔ Ya lo saqué (${c.packs} pack${c.packs===1?'':'s'})</button>`;
+      h+=f.end?'':d?`<button class="b g" data-a="undo" data-v="${esc(p)}">Deshacer</button>`:`<button class="b ok" data-a="confirm" data-v="${esc(p)}">✔ Ya lo saqué (${c.packs} pack${c.packs===1?'':'s'})</button>`;
       h+=`<div class="mut" style="margin-top:8px">${whereUsed(r,p).map(esc).join('<br>')}</div>`;
     }
     return h+'</div>';
@@ -166,7 +170,19 @@ function contBlock(r){
   return h;
 }
 
+const hm=t=>new Date(t).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'});
+const dur=ms=>{const m=Math.max(0,Math.round(ms/60000));return m>=60?Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min':m+' min'};
+function vResumen(){
+  const used={},packs={},st=stock();
+  S.session.flights.forEach(f=>Object.entries(f.done).forEach(([p,v])=>{used[p]=(used[p]||0)+v.need;packs[p]=(packs[p]||0)+v.packs}));
+  const ps=Object.keys(packs).sort(),tot=S.session.flights.reduce((a,f)=>a+((f.end||0)-(f.start||0)),0);
+  let h=`<div class="card"><div class="big">Resumen de la jornada</div><div class="mut">${S.session.flights.length} vuelo(s) · ${dur(tot)} en total</div></div><h2>Tiempos por vuelo</h2>`;
+  h+=S.session.flights.map((f,i)=>`<div class="pr"><div class="row sp"><b>Vuelo ${i+1}</b><b>${f.start?dur(f.end-f.start):'-'}</b></div><div class="mut">${esc((recipe(f.recipe)||{name:'(receta borrada)'}).name)}${f.start?' · '+hm(f.start)+' a '+hm(f.end):''}</div></div>`).join('');
+  h+='<h2>Productos</h2>'+(ps.map(p=>`<div class="pr"><b>${esc(p)}</b><div class="grid"><div>Usados<b>${used[p]} u.</b></div><div>Packs sacados<b>${packs[p]}</b></div></div><div class="mut">Sobrante a devolver: ${st[p]||0} u.</div></div>`).join('')||'<div class="card mut">No se confirmó ningún producto.</div>');
+  return h+'<button class="b" data-a="newDay" style="margin-top:14px;width:100%">Empezar jornada nueva</button>';
+}
 function vSobrante(){
+  if(S.session.closed)return vResumen();
   const st=stock(),taken={};
   S.session.flights.forEach(f=>Object.entries(f.done).forEach(([p,v])=>taken[p]=(taken[p]||0)+v.packs));
   const ps=Object.keys(taken).sort();
@@ -175,7 +191,7 @@ function vSobrante(){
   h+=ps.map(p=>{const u=st[p]||0,pk=pack(p),fp=Math.floor(u/pk),loose=u%pk;
     return `<div class="pr"><b>${esc(p)}</b><div class="row sp"><span class="mut">Sacaste ${taken[p]} pack${taken[p]===1?'':'s'}</span>
      <span class="big">${u} u.</span></div>${u?`<div class="mut">${fp?fp+' pack'+(fp===1?'':'s')+' completo'+(fp===1?'':'s'):''}${fp&&loose?' + ':''}${loose?loose+' suelta'+(loose===1?'':'s'):''}</div>`:'<div class="mut">Nada que devolver ✔</div>'}</div>`}).join('');
-  return h+'<button class="b r" data-a="endSession" style="margin-top:14px;width:100%">Terminar sesión (borra el registro de vuelos)</button>';
+  return h+'<button class="b r" data-a="endDay" style="margin-top:14px;width:100%">Terminar jornada</button>';
 }
 
 function vRecetas(){
@@ -215,12 +231,15 @@ const cur=()=>recipe(ui.recipe)||S.recipes[0];
 const A={
  tab(v){ui.tab=v},
  startRecipe(_,el){ui.startRecipe=el.value},
- newFlight(){const id=ui.startRecipe||S.recipes[0]?.id;if(!id)return;const f={id:uid(),recipe:id,done:{}};S.session.flights.push(f);ui.flight=f.id;ui.open=null;ui.q=''},
+ newFlight(){const id=ui.startRecipe||S.recipes[0]?.id;if(!id)return;const cf=S.session.flights.find(x=>x.id===ui.flight);if(S.session.closed||(cf&&!cf.end))return;const f={id:uid(),recipe:id,done:{},start:Date.now()};S.session.flights.push(f);ui.flight=f.id;ui.open=null;ui.q=''},
  selFlight(v){ui.flight=v;ui.open=null},
  delFlight(){if(!confirm('¿Quitar este vuelo? Se deshace lo que confirmaste en él.'))return;S.session.flights=S.session.flights.filter(f=>f.id!==ui.flight);ui.flight=S.session.flights.at(-1)?.id||null},
  open(v){ui.open=ui.open===v?null:v},
- confirm(v){const f=S.session.flights.find(x=>x.id===ui.flight),c=calc(f,v);f.done[v]={packs:c.packs,need:c.need}},
+ confirm(v){const f=S.session.flights.find(x=>x.id===ui.flight),c=calc(f,v);f.done[v]={packs:c.packs,need:c.need};ui.open=null},
  undo(v){delete S.session.flights.find(x=>x.id===ui.flight).done[v]},
+ finishFlight(){const f=S.session.flights.find(x=>x.id===ui.flight);if(f&&!f.end)f.end=Date.now();ui.open=null},
+ endDay(){const open=S.session.flights.filter(f=>!f.end);if(open.length&&!confirm('Hay un vuelo sin terminar. ¿Terminar la jornada igual?'))return 'norender';open.forEach(f=>f.end=Date.now());S.session.closed=Date.now();ui.tab='sobrante'},
+ newDay(){if(!confirm('¿Empezar una jornada nueva? Se borra el registro actual.'))return;S.session={flights:[]};ui.flight=null;ui.open=null},
  endSession(){if(!confirm('¿Terminar sesión? Asegúrate de haber devuelto el sobrante.'))return;S.session.flights=[];ui.flight=null;ui.open=null},
  pickRecipe(_,el){ui.recipe=el.value},
  addRecipe(){const n=prompt('Nombre de la receta nueva:');if(!n)return;const r={id:uid(),name:n,trolleys:[]};S.recipes.push(r);ui.recipe=r.id},
